@@ -159,10 +159,9 @@
         u.onend = finish;
         u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
         try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
+        // شبكة أمان: بعض المتصفحات ما بتبعتش onend
+        setTimeout(finish, Math.min(20000, 1400 + text.length * 90));
       });
-      // شبكة أمان: بعض المتصفحات ما بتبعتش onend
-      var ms = Math.min(20000, 1400 + text.length * 90);
-      setTimeout(finish, ms);
     },
 
     stop: function () {
