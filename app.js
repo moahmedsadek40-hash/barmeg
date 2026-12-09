@@ -261,6 +261,7 @@
     renderPalette();
     renderProgram();
     syncCode();
+    updatePaletteAttention();
     updateBadges(0, 0);
     drawGrid();
   }
@@ -396,23 +397,34 @@
   }
 
   /* ---------------- البلوكات ---------------- */
+  var PALETTE_ALL = [
+    { kind: Core.MOVE, en: 'forward', ar: 'خطوة لقدام' },
+    { kind: Core.TRIGHT, en: 'right', ar: 'لف يمين' },
+    { kind: Core.TLEFT, en: 'left', ar: 'لف شمال' },
+    { kind: Core.REPEAT, en: 'repeat', ar: 'كرر' },
+    { kind: Core.IF, en: 'if', ar: 'لو' }
+  ];
+
   function renderPalette() {
     var lv = level();
     el.palette.innerHTML = '';
-    var labels = {};
-    labels[Core.MOVE] = ['move', 'forward', 'خطوة لقدام'];
-    labels[Core.TRIGHT] = ['right', 'right', 'لفّ اليمين'];
-    labels[Core.TLEFT] = ['left', 'left', 'لفّ الشمال'];
-    labels[Core.REPEAT] = ['repeat', 'repeat', 'كرّر اللي جوه'];
-    labels[Core.IF] = ['if', 'if', 'بشرط'];
-    lv.palette.forEach(function (kind) {
+    PALETTE_ALL.forEach(function (p) {
+      var allowed = lv.palette.indexOf(p.kind) >= 0;
       var b = document.createElement('button');
-      var meta = labels[kind];
-      b.className = 'pal-btn ' + meta[0];
-      b.innerHTML = '<b>' + meta[1] + '</b><span>' + meta[2] + '</span>';
-      b.addEventListener('click', function () { addNode(kind); });
+      b.className = 'pal-btn ' + p.kind + (allowed ? '' : ' dim');
+      b.innerHTML = '<b>' + p.en + '</b><span>' + p.ar + '</span>';
+      b.disabled = !allowed;
+      if (allowed) b.addEventListener('click', function () { addNode(p.kind); });
       el.palette.appendChild(b);
     });
+    updatePaletteAttention();
+  }
+
+  /** البلوكات هي أول حاجة تلفت النظر طول ما البرنامج فاضي. */
+  function updatePaletteAttention() {
+    var bar = el.palette && el.palette.parentNode;
+    if (!bar || !bar.classList) return;
+    bar.classList.toggle('attn', !S.program || !S.program.length);
   }
 
   function addNode(kind) {
@@ -422,6 +434,7 @@
     if (n.isContainer) S.target = n;
     renderProgram();
     syncCode();
+    updatePaletteAttention();
   }
 
   function findParent(list, node) {

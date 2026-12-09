@@ -311,7 +311,7 @@ button { cursor: pointer; border: 0; background: none; }
 
 .palette {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
@@ -564,3 +564,10 @@ button { cursor: pointer; border: 0; background: none; }
 .mic-btn.listening { background: #ffe4e6; color: #be123c; box-shadow: 0 0 0 6px rgba(244, 63, 94, .14); }
 @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(244, 63, 94, .18); } 50% { box-shadow: 0 0 0 12px rgba(244, 63, 94, .06); } }
 .mic-btn.listening { animation: micpulse 1.4s ease-in-out infinite; }
+
+.pal-btn.dim { opacity: .34; filter: grayscale(1); }
+.pal-btn b { font-size: 14px; letter-spacing: .2px; }
+.pal-btn span { font-size: 11px; font-weight: 700; opacity: .92; margin-top: 2px; }
+.actionbar.palette-bar.attn { box-shadow: inset 0 0 0 2px rgba(47, 107, 255, .28); }
+@keyframes palattn { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(47,107,255,.18); } 50% { box-shadow: inset 0 0 0 3px rgba(47,107,255,.5); } }
+.actionbar.palette-bar.attn { animation: palattn 2s ease-in-out infinite; }
