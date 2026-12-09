@@ -102,36 +102,106 @@
       } catch (e) { }
     },
 
+    /** صوت إنجليزي بس. لو مفيش، مننطقش إنجليزي خالص. */
     enVoice: function () {
-      var en = this.voices.filter(function (v) { return /^en/i.test(v.lang || ''); });
+      var en = this.voices.filter(function (v) { return /^en(-|$)/i.test(String(v.lang || '')); });
       if (!en.length) return null;
-      var best = en[0];
-      for (var i = 0; i < en.length; i++) {
-        if (/google/i.test(en[i].name || '') && /us|gb/i.test(en[i].lang || '')) { best = en[i]; break; }
+      var order = [/^en-us/i, /^en-gb/i, /^en/i];
+      for (var o = 0; o < order.length; o++) {
+        for (var i = 0; i < en.length; i++) if (order[o].test(String(en[i].lang || ''))) return en[i];
       }
-      return best;
+      return null;
+    },
+
+    /** طابور: صوت واحد في المرة، من غير قطع ولا تراكب. */
+    queue: [],
+    playing: false,
+    audioEl: null,
+    lastUsed: { ar: '', en: '' },
+
+    say: function (item) {
+      item = item || {};
+      this.queue.push(item);
+      var self = this;
+      if (!this.voices || !this.voices.length) {
+        this.whenReady(function () { self.pump(); });
+      } else {
+        this.pump();
+      }
+    },
+
+    pump: function () {
+      var self = this;
+      if (this.playing) return;
+      var item = this.queue.shift();
+      if (!item) return;
+      this.playing = true;
+      var finished = false;
+      function done() {
+        if (finished) return;
+        finished = true;
+        self.playing = false;
+        self.audioEl = null;
+        if (item.onend) item.onend();
+        setTimeout(function () { self.pump(); }, 160);
+      }
+      var src = item.key && root.AUDIO && root.AUDIO[item.key];
+      if (src && root.Audio) {
+        try {
+          var a = new root.Audio(src);
+          a.playbackRate = item.rate || 1;
+          self.audioEl = a;
+          a.onended = done;
+          a.onerror = function () { self.speakNow(item, done); };
+          var pr = a.play();
+          if (pr && pr.catch) pr.catch(function () { self.speakNow(item, done); });
+          setTimeout(done, 60000);
+          return;
+        } catch (e) { }
+      }
+      this.speakNow(item, done);
+    },
+
+    /** النص العربي بصوت عربي والإنجليزي بصوت إنجليزي، ومفيش خلط. */
+    speakNow: function (item, done) {
+      var self = this;
+      var lang = item.lang === 'en' ? 'en' : 'ar';
+      this.whenReady(function () {
+        var v = lang === 'en' ? self.enVoice() : (item.voice || self.pickVoice(item.teacher, item.voiceURI));
+        if (v && !new RegExp('^' + lang).test(String(v.lang || ''))) v = null;
+        if (!v) {
+          self.lastError = lang === 'en' ? 'no-english-voice' : 'no-arabic-voice';
+          done();
+          return;
+        }
+        self.lastUsed[lang] = v.name + ' (' + v.lang + ')';
+        try { synth.cancel(); } catch (e) { }
+        var u = new SpeechSynthesisUtterance(item.text);
+        u.voice = v;
+        u.lang = v.lang;
+        u.rate = item.rate || 1;
+        u.pitch = item.pitch || 1;
+        u.volume = 1;
+        var ended = false;
+        function finish() { if (ended) return; ended = true; done(); }
+        u.onend = finish;
+        u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
+        try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
+        setTimeout(finish, Math.min(25000, 1400 + String(item.text).length * 110));
+      });
+    },
+
+    stopAll: function () {
+      this.queue = [];
+      this.playing = false;
+      if (this.audioEl) { try { this.audioEl.pause(); } catch (e) { } this.audioEl = null; }
+      if (synth) { try { synth.cancel(); } catch (e) { } }
     },
 
     /** بينطق كلمة إنجليزي بصوت إنجليزي لو الجهاز فيه واحد. */
     speakEn: function (text, opts) {
       opts = opts || {};
-      if (!synth || !text) { if (opts.onend) opts.onend(); return; }
-      this.lastError = '';
-      try { synth.cancel(); } catch (e) { }
-      var u = new SpeechSynthesisUtterance(text);
-      var v = this.enVoice();
-      if (!v) { if (opts.onend) opts.onend(); return; }
-      u.voice = v;
-      u.lang = v.lang;
-      u.rate = 0.92;
-      u.pitch = 1;
-      u.volume = 1;
-      var self = this, done = false;
-      function finish() { if (done) return; done = true; if (opts.onend) opts.onend(); }
-      u.onend = finish;
-      u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
-      try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
-      setTimeout(finish, Math.min(12000, 1200 + text.length * 120));
+      this.say({ text: text, key: opts.key || '', lang: 'en', rate: 0.95, onend: opts.onend });
     },
 
     speak: function (text, opts) {
@@ -165,7 +235,7 @@
     },
 
     stop: function () {
-      if (synth) { try { synth.cancel(); } catch (e) { } }
+      this.stopAll();
     },
 
     listen: function (opts) {

@@ -115,14 +115,16 @@
   }
 
   function speakIntro(first) {
-    var L = LESSONS[level().id] || {}, lv = level();
+    var L = LESSONS[level().id] || {}, lv = level(), t = teacher();
     var words = lv.palette.map(function (k) { return KIND_WORD[k]; }).filter(Boolean);
     say(introLine(first), {
+      key: first ? 'greet-' + t.id : '',
       after: function () {
         sayWords(words, function () {
           say(L.goal, {
+            key: 'goal-' + lv.id,
             after: function () {
-              setTimeout(function () { say(L.question, { after: maybeListen }); }, 220);
+              say(L.question, { key: 'question-' + lv.id, after: maybeListen });
             }
           });
         });
@@ -139,6 +141,7 @@
     S.lastLine = el.bubbleText.textContent;
     el.avatarWrap.classList.add('speaking');
     Speech.speakEn(text, {
+      key: 'kw-' + words[0],
       onend: function () { el.avatarWrap.classList.remove('speaking'); after(); }
     });
   }
@@ -163,7 +166,10 @@
     var t = teacher();
     var voice = Speech.pickVoice(t, S.voicePrefs[S.teacherId]);
     el.avatarWrap.classList.add('speaking');
-    Speech.speak(text, {
+    Speech.say({
+      text: text,
+      key: opts.key || '',
+      lang: 'ar',
       voice: voice,
       teacher: t,
       voiceURI: S.voicePrefs[S.teacherId],
@@ -666,17 +672,27 @@
       store.set('solved', S.solved);
       S.lastRunText = 'نجح في ' + res.steps + ' خطوة';
       el.flash.classList.remove('on');
-      say(Teachers.praise(t, res.steps, res.stars) + ' ' + (lv.id < Core.LEVELS.length ? 'تحب نكمّل للمستوى اللي بعده؟' : 'ده آخر مستوى في النسخة دي، شكراً لمحاولتك.'), {});
+      say(t.lines.praise, {
+        key: 'praise-' + t.id,
+        after: function () {
+          say(lv.id < Core.LEVELS.length ? 'تحب نكمّل للمستوى اللي بعده؟' : 'ده آخر مستوى في النسخة دي، شكراً لمحاولتك.', { key: 'ask-next' });
+        }
+      });
       showNextCard();
     } else if (res.crashed) {
       S.lastRunText = 'خبط في حيطة';
       el.flash.classList.remove('on');
       void el.flash.offsetWidth;
       el.flash.classList.add('on');
-      say(t.lines.crash + ' الروبوت خبط في حيطة. بص على البلوك اللي قبل الخبطة، غالباً محتاج يلف الأول قبل ما يكمّل.');
+      say(t.lines.crash, {
+        key: 'crash-' + t.id,
+        after: function () {
+          say('الروبوت خبط في حيطة. بص على البلوك اللي قبل الخبطة، غالباً محتاج يلف الأول قبل ما يكمّل.');
+        }
+      });
     } else if (res.tooLong) {
       S.lastRunText = 'البرنامج طويل';
-      say('برنامجك طويل أوي. جرّب تستخدم كرر بدل ما تكرر نفس البلوك عشر مرات.');
+      say('برنامجك طويل أوي. جرّب تستخدم كرر بدل ما تكرر نفس البلوك عشر مرات.', { key: 'too-long' });
     } else {
       S.lastRunText = res.error || 'مش نجح';
       say(res.error || 'مش نجح. جرّب تاني.');
@@ -738,7 +754,7 @@
       model: S.model
     }).then(function (res) {
       if (res.source === 'ai' || res.source === 'bank' || res.source === 'fallback' || res.source === 'error') {
-        say(res.text);
+        say(res.text, { key: res.id ? 'bank-' + res.id : '' });
       }
     });
   }
@@ -803,9 +819,17 @@
     if (!el.voiceNow) return;
     var arCount = Speech.arabicVoices().length;
     var all = (Speech.voices || []).length;
-    el.voiceNow.textContent = arCount
-      ? 'الصوت اللي بيتكلم بيه: ' + voiceLabel() + ' · أصوات عربية على الجهاز: ' + ar(arCount) + ' من ' + ar(all)
+    var enV = Speech.enVoice();
+    var arLine = arCount
+      ? 'الصوت العربي: ' + voiceLabel() + ' · عربي على الجهاز: ' + ar(arCount) + ' من ' + ar(all)
       : 'مفيش صوت عربي على التليفون (' + ar(all) + ' صوت تاني متاح). من غير صوت عربي المدرّس مش هيتكلم.';
+    var enLine = enV
+      ? 'الصوت الإنجليزي: ' + enV.name + ' (' + enV.lang + ')'
+      : 'مفيش صوت إنجليزي: كلمات الكود هتتقال جوه الجملة العربي.';
+    el.voiceNow.textContent = arLine + ' — ' + enLine;
+    if (el.voiceNowEn) {
+      el.voiceNowEn.textContent = 'آخر مرة اتكلم: عربي ' + (Speech.lastUsed.ar || '—') + ' · إنجليزي ' + (Speech.lastUsed.en || '—');
+    }
   }
 
   function fillVoiceSelect() {
@@ -858,7 +882,7 @@
       'starsBadge', 'flash', 'program', 'codeArea', 'palette', 'targetHint', 'runBtn', 'stopBtn',
       'clearBtn', 'hintBtn', 'micBtn', 'answerInput', 'sendBtn', 'settings', 'closeSettings', 'keyInput',
       'modelInput', 'voiceSelect', 'soundToggle', 'saveSettings', 'resetProgress', 'suggest', 'codeError',
-      'soundBtn', 'voiceNote', 'voiceNow', 'testVoice'].forEach(function (id) {
+      'soundBtn', 'voiceNote', 'voiceNow', 'voiceNowEn', 'testVoice'].forEach(function (id) {
         el[id] = $(id);
       });
   }
@@ -918,7 +942,10 @@
     });
     el.hintBtn.addEventListener('click', function () {
       var L = LESSONS[level().id] || {};
-      say(teacher().lines.stuck + ' ' + (L.hint || 'جرب تشغّل البرنامج وشوف حصل إيه.'));
+      say(teacher().lines.stuck, {
+        key: 'stuck-' + teacher().id,
+        after: function () { say(L.hint || 'جرب تشغّل البرنامج وشوف حصل إيه.', { key: 'hint-' + level().id }); }
+      });
     });
     el.runBtn.addEventListener('click', onRun);
     el.stopBtn.addEventListener('click', stopRun);
@@ -929,7 +956,7 @@
       el.codeArea.value = '';
       renderProgram();
       syncCode();
-      say('مسحنا البرنامج. ابدأ من الأول.');
+      say('مسحنا البرنامج. ابدأ من الأول.', { key: 'cleared' });
     });
     el.micBtn.addEventListener('click', function () {
       if (S.listening) stopListening(); else startListening();
