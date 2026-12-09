@@ -27,6 +27,7 @@
   <header class="topbar">
     <button id="backBtn" class="icon-btn" aria-label="رجوع"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="level-chip" id="levelChip">المستوى ١ · أول خطوة</div>
+    <button id="soundBtn" class="icon-btn sound-btn" aria-label="الصوت شغال">🔊</button>
     <button id="settingsBtn" class="icon-btn" aria-label="إعدادات">⚙</button>
   </header>
 
@@ -42,6 +43,8 @@
       </div>
       <button id="repeatBtn" class="icon-btn small" aria-label="يعيد الكلام"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 18v-6h6"/></svg></button>
     </div>
+
+    <div id="voiceNote" class="voice-note" hidden></div>
 
     <div id="suggest" class="suggest"></div>
 
@@ -106,6 +109,8 @@
       <select id="voiceSelect"></select>
       <small>لو مش لاقي صوت مصري، أي صوت عربي بيمشي.</small>
     </label>
+    <div class="voice-now" id="voiceNow">الصوت اللي بيتكلم بيه: —</div>
+    <button id="testVoice" class="ghost-btn test-voice">اسمع صوت المدرّس</button>
     <label class="field row">
       <span>الصوت شغال</span>
       <input id="soundToggle" type="checkbox" checked>

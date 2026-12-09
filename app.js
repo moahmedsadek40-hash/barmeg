@@ -49,6 +49,13 @@
   function teacher() { return T[S.teacherId] || Teachers.ROSTER[0]; }
   function level() { return Core.LEVELS[Math.min(S.levelIndex, Core.LEVELS.length - 1)]; }
 
+  var KIND_WORD = {};
+  KIND_WORD[Core.MOVE] = 'forward';
+  KIND_WORD[Core.TRIGHT] = 'right';
+  KIND_WORD[Core.TLEFT] = 'left';
+  KIND_WORD[Core.REPEAT] = 'repeat';
+  KIND_WORD[Core.IF] = 'if';
+
   var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   function ar(n) {
     return String(n).split('').map(function (d) {
@@ -77,7 +84,10 @@
         b.innerHTML = '<div class="avatar">' + Teachers.avatar(t) + '</div>' +
           '<div class="tcard-name">' + t.name + '</div>' +
           '<div class="tcard-tag">' + t.tag + '</div>';
-        b.addEventListener('click', function () { startLesson(t.id); });
+        b.addEventListener('click', function () {
+          Speech.unlock();
+          startLesson(t.id);
+        });
         grid.appendChild(b);
       });
       el.teacherCards.appendChild(grid);
@@ -105,13 +115,31 @@
   }
 
   function speakIntro(first) {
-    var L = LESSONS[level().id] || {};
+    var L = LESSONS[level().id] || {}, lv = level();
+    var words = lv.palette.map(function (k) { return KIND_WORD[k]; }).filter(Boolean);
     say(introLine(first), {
       after: function () {
-        setTimeout(function () {
-          say(L.question, { after: maybeListen });
-        }, 260);
+        sayWords(words, function () {
+          say(L.goal, {
+            after: function () {
+              setTimeout(function () { say(L.question, { after: maybeListen }); }, 220);
+            }
+          });
+        });
       }
+    });
+  }
+
+  /** المدرّس ينطق الأوامر بالإنجليزي الأول، وبعدها يشرح بالمصري. */
+  function sayWords(words, after) {
+    after = after || function () { };
+    if (!S.sound || !words.length || !Speech.supported) { after(); return; }
+    var text = words.join(', ');
+    el.bubbleText.textContent = 'الأوامر: ' + text;
+    S.lastLine = el.bubbleText.textContent;
+    el.avatarWrap.classList.add('speaking');
+    Speech.speakEn(text, {
+      onend: function () { el.avatarWrap.classList.remove('speaking'); after(); }
     });
   }
 
@@ -141,9 +169,45 @@
       pitch: t.pitch,
       onend: function () {
         el.avatarWrap.classList.remove('speaking');
+        updateVoiceNote();
         if (opts.after) opts.after();
       }
     });
+  }
+
+  function chosenVoice() {
+    return Speech.pickVoice(teacher(), S.voicePrefs[S.teacherId]);
+  }
+
+  function voiceLabel() {
+    var v = chosenVoice();
+    if (!v) return 'صوت المتصفح الافتراضي';
+    return v.name + ' (' + v.lang + ')';
+  }
+
+  /** سطر صغير يقول سبب مشكلة الصوت لو فيه مشكلة. */
+  function updateVoiceNote() {
+    var note = el.voiceNote;
+    if (!note) return;
+    var msg = '';
+    if (!Speech.supported) {
+      msg = 'المتصفح ده مش بيدعم الكلام. الكلام مكتوب هنا، وكل حاجة شغالة.';
+    } else if (S.sound && !Speech.arabicVoices().length) {
+      msg = 'مفيش صوت عربي على الجهاز. نزّل صوت عربي من إعدادات التليفون (Settings › Text-to-speech) وهتلاقي المدرّس بيتكلم.';
+    } else if (S.sound && Speech.lastError === 'not-allowed') {
+      msg = 'المتصفح رفض يشغّل الصوت. دوس 🔊 فوق تاني، واتأكد إن صوت التليفون مش على السايلنت.';
+    } else if (S.sound && Speech.lastError) {
+      msg = 'الصوت وقف (' + Speech.lastError + '). الكلام مكتوب هنا.';
+    }
+    note.textContent = msg;
+    note.hidden = !msg;
+  }
+
+  function paintSoundBtn() {
+    if (!el.soundBtn) return;
+    el.soundBtn.textContent = S.sound ? '🔊' : '🔇';
+    el.soundBtn.classList.toggle('off', !S.sound);
+    el.soundBtn.setAttribute('aria-label', S.sound ? 'الصوت شغال' : 'الصوت مقفول');
   }
 
   function think(text) {
@@ -672,6 +736,8 @@
     }
     el.micBtn.classList.add('listening');
     S.listening = true;
+    think('بسمعك... اتكلم وأنا سامعك.');
+    if (el.answerInput) el.answerInput.placeholder = 'بتكلم...';
     S.rec = Speech.listen({
       onInterim: function (txt) {
         el.answerInput.value = txt;
@@ -705,6 +771,7 @@
     if (S.rec) { try { S.rec.stop(); } catch (e) { } }
     S.listening = false;
     el.micBtn.classList.remove('listening');
+    if (el.answerInput) el.answerInput.placeholder = 'اكتب ردك للمعلم...';
   }
 
   /* ---------------- الإعدادات ---------------- */
@@ -713,7 +780,16 @@
     el.modelInput.value = S.model || 'gemini-2.5-flash';
     el.soundToggle.checked = !!S.sound;
     fillVoiceSelect();
+    paintVoiceNow();
     el.settings.hidden = false;
+  }
+
+  function paintVoiceNow() {
+    if (!el.voiceNow) return;
+    var arCount = Speech.arabicVoices().length;
+    var all = (Speech.voices || []).length;
+    el.voiceNow.textContent = 'الصوت اللي بيتكلم بيه: ' + voiceLabel() +
+      ' · أصوات عربية على الجهاز: ' + ar(arCount) + ' من ' + ar(all);
   }
 
   function fillVoiceSelect() {
@@ -765,12 +841,41 @@
       'avatarWrap', 'avatar', 'teacherName', 'bubble', 'bubbleText', 'repeatBtn', 'grid', 'stepsBadge',
       'starsBadge', 'flash', 'program', 'codeArea', 'palette', 'targetHint', 'runBtn', 'stopBtn',
       'clearBtn', 'hintBtn', 'micBtn', 'answerInput', 'sendBtn', 'settings', 'closeSettings', 'keyInput',
-      'modelInput', 'voiceSelect', 'soundToggle', 'saveSettings', 'resetProgress', 'suggest', 'codeError'].forEach(function (id) {
+      'modelInput', 'voiceSelect', 'soundToggle', 'saveSettings', 'resetProgress', 'suggest', 'codeError',
+      'soundBtn', 'voiceNote', 'voiceNow', 'testVoice'].forEach(function (id) {
         el[id] = $(id);
       });
   }
 
   function wire() {
+    paintSoundBtn();
+    if (el.soundBtn) {
+      el.soundBtn.addEventListener('click', function () {
+        S.sound = !S.sound;
+        store.set('sound', S.sound);
+        if (el.soundToggle) el.soundToggle.checked = S.sound;
+        paintSoundBtn();
+        if (S.sound) {
+          Speech.unlock();
+          say('الصوت شغال. هسمعك كل حاجة، وانت تقدر تقفلني من الزرار ده.');
+        } else {
+          Speech.stop();
+          el.avatarWrap.classList.remove('speaking');
+        }
+        updateVoiceNote();
+      });
+    }
+    if (el.testVoice) {
+      el.testVoice.addEventListener('click', function () {
+        Speech.unlock();
+        Speech.stop();
+        S.sound = true;
+        store.set('sound', true);
+        paintSoundBtn();
+        say(teacher().lines.greet + ' أنا ' + teacher().name + '، وهشرحلك بالكلام خطوة خطوة.');
+      });
+    }
+    document.addEventListener('pointerdown', function () { Speech.unlock(); }, { once: true });
     el.welcomeSettings.addEventListener('click', openSettings);
     el.settingsBtn.addEventListener('click', openSettings);
     el.closeSettings.addEventListener('click', function () { el.settings.hidden = true; });
@@ -831,11 +936,11 @@
     renderWelcome();
     wire();
     Speech.init(function (voices) {
-      if (voices && voices.length) {
-        var ars = voices.filter(function (v) { return /^ar/i.test(v.lang || ''); });
-        if (!ars.length) {
-          el.bubbleText.textContent = 'المتصفح ده مفيهوش صوت عربي. الكلام مكتوب هنا، ولو عايز صوت نزّل صوت عربي من إعدادات التليفون.';
-        }
+      paintSoundBtn();
+      updateVoiceNote();
+      if (el.voiceNow && !el.settings.hidden) paintVoiceNow();
+      if (voices && voices.length && !Speech.arabicVoices().length) {
+        el.bubbleText.textContent = 'المتصفح ده مفيهوش صوت عربي. الكلام مكتوب هنا، ولو عايز صوت نزّل صوت عربي من إعدادات التليفون.';
       }
     });
 

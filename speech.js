@@ -20,6 +20,8 @@
     recognitionSupported: !!Rec,
     voices: [],
     onVoices: null,
+    unlocked: false,
+    lastError: '',
 
     init: function (cb) {
       this.onVoices = cb;
@@ -31,8 +33,12 @@
       }
       refresh();
       if (typeof synth.onvoiceschanged !== 'undefined') synth.onvoiceschanged = refresh;
-      setTimeout(refresh, 600);
-      setTimeout(refresh, 1800);
+      var tries = 0;
+      var poll = setInterval(function () {
+        tries++;
+        refresh();
+        if ((self.voices && self.voices.length) || tries > 12) clearInterval(poll);
+      }, 400);
     },
 
     arabicVoices: function () {
@@ -66,10 +72,54 @@
       return best;
     },
 
+    /** لازم يتنادى جوه أول لمسة من المستخدم عشان المتصفح يسمح بالكلام. */
+    unlock: function () {
+      if (!synth) return;
+      this.unlocked = true;
+      try { if (synth.paused) synth.resume(); } catch (e) { }
+      try {
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'ar-EG';
+        synth.speak(u);
+      } catch (e) { }
+    },
+
+    enVoice: function () {
+      var en = this.voices.filter(function (v) { return /^en/i.test(v.lang || ''); });
+      if (!en.length) return null;
+      var best = en[0];
+      for (var i = 0; i < en.length; i++) {
+        if (/google/i.test(en[i].name || '') && /us|gb/i.test(en[i].lang || '')) { best = en[i]; break; }
+      }
+      return best;
+    },
+
+    /** بينطق كلمة إنجليزي بصوت إنجليزي لو الجهاز فيه واحد. */
+    speakEn: function (text, opts) {
+      opts = opts || {};
+      if (!synth || !text) { if (opts.onend) opts.onend(); return; }
+      this.lastError = '';
+      try { synth.cancel(); } catch (e) { }
+      var u = new SpeechSynthesisUtterance(text);
+      var v = this.enVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'en-US'; }
+      u.rate = 0.92;
+      u.pitch = 1;
+      u.volume = 1;
+      var self = this, done = false;
+      function finish() { if (done) return; done = true; if (opts.onend) opts.onend(); }
+      u.onend = finish;
+      u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
+      try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
+      setTimeout(finish, Math.min(12000, 1200 + text.length * 120));
+    },
+
     speak: function (text, opts) {
       opts = opts || {};
       if (!synth || !text) { if (opts.onend) opts.onend(); return; }
       try { synth.cancel(); } catch (e) { }
+      this.lastError = '';
       var u = new SpeechSynthesisUtterance(text);
       var v = opts.voice;
       if (v) { u.voice = v; u.lang = v.lang || 'ar-EG'; } else { u.lang = 'ar-EG'; }
@@ -79,10 +129,9 @@
       var done = false;
       function finish() { if (done) return; done = true; if (opts.onend) opts.onend(); }
       u.onend = finish;
-      u.onerror = finish;
-      setTimeout(function () {
-        try { synth.speak(u); } catch (e) { finish(); }
-      }, 60);
+      var self = this;
+      u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
+      try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
       // شبكة أمان: بعض المتصفحات ما بتبعتش onend
       var ms = Math.min(20000, 1400 + text.length * 90);
       setTimeout(finish, ms);

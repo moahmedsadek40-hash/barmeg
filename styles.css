@@ -545,3 +545,22 @@ button { cursor: pointer; border: 0; background: none; }
 .pal-btn span { font-size: 9.5px; opacity: .85; font-weight: 600; margin-top: 1px; }
 .chip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .2px; }
 .chip .count-btn, .chip .x { font-family: inherit; }
+
+/* الصوت */
+.sound-btn { font-size: 17px; line-height: 1; }
+.sound-btn.off { opacity: .45; }
+.voice-note {
+  margin: 0 12px 6px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #7c3f00;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.voice-now { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.test-voice { margin-top: 2px; align-self: flex-start; }
+.mic-btn.listening { background: #ffe4e6; color: #be123c; box-shadow: 0 0 0 6px rgba(244, 63, 94, .14); }
+@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(244, 63, 94, .18); } 50% { box-shadow: 0 0 0 12px rgba(244, 63, 94, .06); } }
+.mic-btn.listening { animation: micpulse 1.4s ease-in-out infinite; }
