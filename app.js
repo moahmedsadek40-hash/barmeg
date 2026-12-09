@@ -419,8 +419,11 @@
       var b = document.createElement('button');
       b.className = 'pal-btn ' + p.kind + (allowed ? '' : ' dim');
       b.innerHTML = '<b>' + p.en + '</b><span>' + p.ar + '</span>';
-      b.disabled = !allowed;
-      if (allowed) b.addEventListener('click', function () { addNode(p.kind); });
+      b.setAttribute('aria-disabled', allowed ? 'false' : 'true');
+      b.addEventListener('click', function () {
+        if (allowed) addFromPalette(p.kind);
+        else explainLocked(p);
+      });
       el.palette.appendChild(b);
     });
     updatePaletteAttention();
@@ -431,6 +434,41 @@
     var bar = el.palette && el.palette.parentNode;
     if (!bar || !bar.classList) return;
     bar.classList.toggle('attn', !S.program || !S.program.length);
+  }
+
+  /** لو الطالب في وضع الكتابة، البلوك بيرجّعه لوضع البلوكات ويضيفه. */
+  function addFromPalette(kind) {
+    if (S.mode === 'text') {
+      try {
+        S.program = Core.parse(el.codeArea.value);
+        S.target = null;
+        el.codeError.textContent = '';
+      } catch (e) {
+        el.codeError.textContent = 'سطر ' + ar(e.line) + ': ' + e.message;
+        say('الكتابة فيها غلطة في سطر ' + ar(e.line) + ': ' + e.message + '. صلّحها وبعدين نضيف البلوك.');
+        return;
+      }
+      S.mode = 'blocks';
+      Array.prototype.forEach.call(document.querySelectorAll('.tab[data-mode]'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-mode') === 'blocks');
+      });
+      el.codeArea.hidden = true;
+      el.program.hidden = false;
+      el.targetHint.hidden = false;
+      renderProgram();
+    }
+    addNode(kind);
+  }
+
+  /** بلوك لسه مش في المستوى ده: بنقول إمتى هيفتح بدل ما الضغطة تضيع. */
+  function explainLocked(p) {
+    var first = null;
+    for (var i = 0; i < Core.LEVELS.length; i++) {
+      if (Core.LEVELS[i].palette.indexOf(p.kind) >= 0) { first = Core.LEVELS[i].id; break; }
+    }
+    say(first
+      ? 'البلوك ' + p.en + ' (' + p.ar + ') هيفتح في المستوى ' + ar(first) + '. في المستوى ده استخدم البلوكات الملوّنة.'
+      : 'البلوك ده لسه مش متاح في المستوى ده.');
   }
 
   function addNode(kind) {
@@ -571,8 +609,9 @@
     });
     el.codeArea.hidden = mode !== 'text';
     el.program.hidden = mode === 'text';
-    el.palette.hidden = mode === 'text';
     el.targetHint.hidden = mode === 'text';
+    // البلوكات بتفضل ظاهرة في الوضعين، والضغط عليها بيرجّع لوضع البلوكات
+    el.palette.hidden = false;
     if (mode === 'blocks') { renderProgram(); }
   }
 
