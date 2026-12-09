@@ -133,7 +133,7 @@
   /** المدرّس ينطق الأوامر بالإنجليزي الأول، وبعدها يشرح بالمصري. */
   function sayWords(words, after) {
     after = after || function () { };
-    if (!S.sound || !words.length || !Speech.supported) { after(); return; }
+    if (!S.sound || !words.length || !Speech.supported || !Speech.enVoice()) { after(); return; }
     var text = words.join(', ');
     el.bubbleText.textContent = 'الأوامر: ' + text;
     S.lastLine = el.bubbleText.textContent;
@@ -165,6 +165,8 @@
     el.avatarWrap.classList.add('speaking');
     Speech.speak(text, {
       voice: voice,
+      teacher: t,
+      voiceURI: S.voicePrefs[S.teacherId],
       rate: t.rate,
       pitch: t.pitch,
       onend: function () {
@@ -181,7 +183,7 @@
 
   function voiceLabel() {
     var v = chosenVoice();
-    if (!v) return 'صوت المتصفح الافتراضي';
+    if (!v) return 'مفيش صوت عربي';
     return v.name + ' (' + v.lang + ')';
   }
 
@@ -193,7 +195,7 @@
     if (!Speech.supported) {
       msg = 'المتصفح ده مش بيدعم الكلام. الكلام مكتوب هنا، وكل حاجة شغالة.';
     } else if (S.sound && !Speech.arabicVoices().length) {
-      msg = 'مفيش صوت عربي على الجهاز. نزّل صوت عربي من إعدادات التليفون (Settings › Text-to-speech) وهتلاقي المدرّس بيتكلم.';
+      msg = 'تليفونك مفيهوش صوت عربي، فالمدرّس مش هيتكلم. نزّله من: الإعدادات ← النظام ← اللغة والإدخال ← إخراج النص إلى كلام ← تثبيت بيانات الصوت العربي. لحد ساعتها كل الكلام مكتوب هنا.';
     } else if (S.sound && Speech.lastError === 'not-allowed') {
       msg = 'المتصفح رفض يشغّل الصوت. دوس 🔊 فوق تاني، واتأكد إن صوت التليفون مش على السايلنت.';
     } else if (S.sound && Speech.lastError) {
@@ -788,8 +790,9 @@
     if (!el.voiceNow) return;
     var arCount = Speech.arabicVoices().length;
     var all = (Speech.voices || []).length;
-    el.voiceNow.textContent = 'الصوت اللي بيتكلم بيه: ' + voiceLabel() +
-      ' · أصوات عربية على الجهاز: ' + ar(arCount) + ' من ' + ar(all);
+    el.voiceNow.textContent = arCount
+      ? 'الصوت اللي بيتكلم بيه: ' + voiceLabel() + ' · أصوات عربية على الجهاز: ' + ar(arCount) + ' من ' + ar(all)
+      : 'مفيش صوت عربي على التليفون (' + ar(all) + ' صوت تاني متاح). من غير صوت عربي المدرّس مش هيتكلم.';
   }
 
   function fillVoiceSelect() {

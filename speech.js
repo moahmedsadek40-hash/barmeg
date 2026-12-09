@@ -46,33 +46,50 @@
     },
 
     /** أفضل صوت للمدرّس: مصري الأول، وبعدين أي عربي، وبعدين أي صوت. */
+    /** مفيش صوت عربي = مفيش كلام. بنختار أرابيك بس، المصري الأول. */
     pickVoice: function (teacher, savedURI) {
-      var all = this.voices;
+      var ar = this.arabicVoices();
+      if (!ar.length) return null;
       if (savedURI) {
-        for (var i = 0; i < all.length; i++) if (all[i].voiceURI === savedURI) return all[i];
+        for (var i = 0; i < ar.length; i++) if (ar[i].voiceURI === savedURI) return ar[i];
       }
       if (!teacher) teacher = {};
-      var ar = this.arabicVoices();
-      var pool = ar.length ? ar : all;
       var wantFemale = teacher.gender === 'female';
       var hints = teacher.voiceHints || [];
       var best = null, bestScore = -1;
-      for (var j = 0; j < pool.length; j++) {
-        var v = pool[j], s = 0, lang = String(v.lang || '');
-        if (/^ar-eg/i.test(lang)) s += 6;
-        else if (/^ar/i.test(lang)) s += 4;
-        if (v.localService) s += 1;
-        if (wantFemale && nameHas(v.name, FEMALE_HINTS)) s += 5;
-        if (!wantFemale && nameHas(v.name, MALE_HINTS)) s += 5;
-        if (nameHas(v.name, hints)) s += 8;
-        if (wantFemale && nameHas(v.name, MALE_HINTS)) s -= 3;
-        if (!wantFemale && nameHas(v.name, FEMALE_HINTS)) s -= 3;
-        if (s > bestScore) { bestScore = s; best = v; }
+      for (var j = 0; j < ar.length; j++) {
+        var v = ar[j], sc = 0, lang = String(v.lang || '').toLowerCase().replace('_', '-');
+        if (/^ar-eg/.test(lang)) sc += 10;
+        else if (/^ar-sa/.test(lang)) sc += 7;
+        else if (/^ar/.test(lang)) sc += 5;
+        if (v.localService) sc += 1;
+        if (wantFemale && nameHas(v.name, FEMALE_HINTS)) sc += 4;
+        if (!wantFemale && nameHas(v.name, MALE_HINTS)) sc += 4;
+        if (nameHas(v.name, hints)) sc += 6;
+        if (wantFemale && nameHas(v.name, MALE_HINTS)) sc -= 2;
+        if (!wantFemale && nameHas(v.name, FEMALE_HINTS)) sc -= 2;
+        if (sc > bestScore) { bestScore = sc; best = v; }
       }
       return best;
     },
 
-    /** لازم يتنادى جوه أول لمسة من المستخدم عشان المتصفح يسمح بالكلام. */
+    /** الأصوات بتحمّل متأخر على أندرويد، فبنستنى شوية قبل ما نحكم. */
+    whenReady: function (cb) {
+      var self = this;
+      if (!synth) { cb(); return; }
+      if (this.voices && this.voices.length) { cb(); return; }
+      var tries = 0;
+      var t = setInterval(function () {
+        tries++;
+        self.voices = synth.getVoices() || [];
+        if (self.voices.length || tries >= 10) { clearInterval(t); cb(); }
+      }, 200);
+    },
+
+    hasArabic: function () {
+      return !!(this.voices && this.arabicVoices().length);
+    },
+
     unlock: function () {
       if (!synth) return;
       this.unlocked = true;
@@ -103,7 +120,9 @@
       try { synth.cancel(); } catch (e) { }
       var u = new SpeechSynthesisUtterance(text);
       var v = this.enVoice();
-      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'en-US'; }
+      if (!v) { if (opts.onend) opts.onend(); return; }
+      u.voice = v;
+      u.lang = v.lang;
       u.rate = 0.92;
       u.pitch = 1;
       u.volume = 1;
@@ -118,20 +137,29 @@
     speak: function (text, opts) {
       opts = opts || {};
       if (!synth || !text) { if (opts.onend) opts.onend(); return; }
-      try { synth.cancel(); } catch (e) { }
-      this.lastError = '';
-      var u = new SpeechSynthesisUtterance(text);
-      var v = opts.voice;
-      if (v) { u.voice = v; u.lang = v.lang || 'ar-EG'; } else { u.lang = 'ar-EG'; }
-      u.rate = opts.rate || 1;
-      u.pitch = opts.pitch || 1;
-      u.volume = 1;
-      var done = false;
-      function finish() { if (done) return; done = true; if (opts.onend) opts.onend(); }
-      u.onend = finish;
       var self = this;
-      u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
-      try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
+      this.lastError = '';
+      this.whenReady(function () {
+        var v = opts.voice;
+        if (!v || !/^ar/i.test(v.lang || '')) v = self.pickVoice(opts.teacher, opts.voiceURI);
+        if (!v) {
+          self.lastError = 'no-arabic-voice';
+          if (opts.onend) opts.onend();
+          return;
+        }
+        try { synth.cancel(); } catch (e) { }
+        var u = new SpeechSynthesisUtterance(text);
+        u.voice = v;
+        u.lang = v.lang || 'ar-EG';
+        u.rate = opts.rate || 1;
+        u.pitch = opts.pitch || 1;
+        u.volume = 1;
+        var done = false;
+        function finish() { if (done) return; done = true; if (opts.onend) opts.onend(); }
+        u.onend = finish;
+        u.onerror = function (ev) { self.lastError = (ev && ev.error) || 'error'; finish(); };
+        try { synth.speak(u); } catch (e) { self.lastError = 'speak-failed'; finish(); }
+      });
       // شبكة أمان: بعض المتصفحات ما بتبعتش onend
       var ms = Math.min(20000, 1400 + text.length * 90);
       setTimeout(finish, ms);
