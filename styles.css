@@ -482,9 +482,8 @@ button { cursor: pointer; border: 0; background: none; }
 
 /* next level toast */
 .next-card {
-  position: fixed;
-  inset-inline: 12px;
-  bottom: calc(74px + env(safe-area-inset-bottom));
+  position: static;
+  margin: 10px 0 6px;
   background: #ecfdf5;
   border: 1px solid #a7f3d0;
   color: #065f46;
@@ -494,7 +493,6 @@ button { cursor: pointer; border: 0; background: none; }
   align-items: center;
   gap: 10px;
   box-shadow: var(--shadow);
-  z-index: 40;
   font-size: 14px;
   font-weight: 700;
 }

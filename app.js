@@ -616,7 +616,9 @@
     b.textContent = 'يلا';
     b.addEventListener('click', nextLevel);
     card.appendChild(b);
-    document.body.appendChild(card);
+    var host = document.querySelector('.main') || document.body;
+    host.appendChild(card);
+    if (card.scrollIntoView) { try { card.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
   }
 
   function removeNextCard() {
