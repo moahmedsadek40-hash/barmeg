@@ -227,6 +227,7 @@
   }
 
   function drawGrid() {
+    if (!S.view || !el.grid) return;
     var lv = level(), cv = el.grid;
     var pad = 8;
     var avail = (cv.parentElement.clientWidth || 320) - 16;
