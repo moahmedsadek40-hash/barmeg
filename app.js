@@ -131,7 +131,7 @@
     (function walk(list) {
       for (var i = 0; i < list.length && steps.length < DEMO_MAX; i++) {
         var n = list[i];
-        steps.push({ kind: n.kind });
+        steps.push({ kind: n.k || n.kind });
         if (n.body && n.body.length) walk(n.body);
       }
     })(prog);
