@@ -14,6 +14,8 @@
     if (!k) return 0;
     if (text.indexOf(k) >= 0) {
       if (k.indexOf(' ') >= 0) return 3;
+      var words = text.split(' ');
+      if (k.length >= 3 && words.indexOf(k) >= 0) return 2;
       return k.length >= 4 ? 2 : 1;
     }
     var words = k.split(' ').filter(function (w) { return w.length > 2; });
@@ -116,8 +118,10 @@
     var hit = matchBank(opts.text);
     if (hit) return Promise.resolve({ text: hit.entry.answer, source: 'bank', id: hit.entry.id });
     if (!opts.key) {
+      var lesson = (root.Teachers && root.Teachers.LESSONS[opts.level.id]) || {};
+      var hint = lesson.hint || 'بص على الهدف في الشبكة وقسّم الطريق لخطوات صغيرة، وشغّل واحدة واحدة.';
       return Promise.resolve({
-        text: 'السؤال ده مش في بنك الأسئلة اللي عندي. اسألني بصيغة تانية، أو لو صاحب التطبيق حط مفتاح Gemini من الإعدادات هقدر أجاوب على أي حاجة.',
+        text: 'السؤال ده مش من اللي متدرّب عليه، بس مش هسيبك. ' + hint + ' ولو عايز إجابة على أي حاجة، صاحب التطبيق يحط مفتاح Gemini من الإعدادات.',
         source: 'fallback'
       });
     }

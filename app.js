@@ -333,11 +333,11 @@
     var lv = level();
     el.palette.innerHTML = '';
     var labels = {};
-    labels[Core.MOVE] = ['move', 'forward', 'تقدم'];
-    labels[Core.TRIGHT] = ['right', 'right', 'يمين'];
-    labels[Core.TLEFT] = ['left', 'left', 'يسار'];
-    labels[Core.REPEAT] = ['repeat', 'repeat', 'كرر'];
-    labels[Core.IF] = ['if', 'if', 'لو'];
+    labels[Core.MOVE] = ['move', 'forward', 'خطوة لقدام'];
+    labels[Core.TRIGHT] = ['right', 'right', 'لفّ اليمين'];
+    labels[Core.TLEFT] = ['left', 'left', 'لفّ الشمال'];
+    labels[Core.REPEAT] = ['repeat', 'repeat', 'كرّر اللي جوه'];
+    labels[Core.IF] = ['if', 'if', 'بشرط'];
     lv.palette.forEach(function (kind) {
       var b = document.createElement('button');
       var meta = labels[kind];
