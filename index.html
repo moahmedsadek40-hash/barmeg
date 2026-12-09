@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1b2d">
+<title>برمج — مدرّس برمجة بالكلام</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232f6bff'/%3E%3Ctext x='50' y='70' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif'%3E%3C/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<section id="welcome" class="screen welcome">
+  <div class="brand">
+    <div class="brand-mark">برمج</div>
+    <p class="brand-sub">مدرّس برمجة بيشرحلك خطوة بخطوة، بالكلام وبالشبكة</p>
+  </div>
+  <p class="pick">اختار مدرّسك</p>
+  <div id="teacherCards" class="teacher-cards"></div>
+  <p class="welcome-foot">الصوت بيشتغل من المتصفح. لو مش سامع، الكلام مكتوب على الشاشة.</p>
+  <button id="welcomeSettings" class="link-btn">⚙ إعدادات</button>
+</section>
+
+<!-- شاشة الدرس -->
+<section id="lesson" class="screen lesson" hidden>
+  <header class="topbar">
+    <button id="backBtn" class="icon-btn" aria-label="رجوع"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="level-chip" id="levelChip">المستوى ١ · أول خطوة</div>
+    <button id="settingsBtn" class="icon-btn" aria-label="إعدادات">⚙</button>
+  </header>
+
+  <main class="main">
+    <div class="teacher-card">
+      <div class="avatar-wrap" id="avatarWrap">
+        <div class="avatar" id="avatar"></div>
+        <span class="pulse" id="pulse"></span>
+      </div>
+      <div class="teacher-side">
+        <div class="teacher-name" id="teacherName">أستاذ كريم</div>
+        <div class="bubble" id="bubble"><span id="bubbleText">أهلاً بيك.</span></div>
+      </div>
+      <button id="repeatBtn" class="icon-btn small" aria-label="يعيد الكلام"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 18v-6h6"/></svg></button>
+    </div>
+
+    <div id="suggest" class="suggest"></div>
+
+    <div class="stage">
+      <div class="badges">
+        <span id="stepsBadge">خطوات: ٠</span>
+        <span id="starsBadge" hidden>★ ٠</span>
+      </div>
+      <canvas id="grid" width="320" height="240"></canvas>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <div class="editor">
+      <div class="tabs">
+        <button class="tab on" data-mode="blocks">بلوكات</button>
+        <button class="tab" data-mode="text">كتابة</button>
+        <button id="hintBtn" class="tab hint-tab">تلميح</button>
+      </div>
+      <div id="targetHint" class="target-hint"></div>
+      <div id="program" class="program"></div>
+      <div id="codeError" class="code-error"></div>
+      <textarea id="codeArea" class="code-area" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" hidden></textarea>
+    </div>
+  </main>
+
+  <div class="actionbar palette-bar">
+    <div id="palette" class="palette"></div>
+  </div>
+
+  <div class="actionbar">
+    <button id="runBtn" class="run-btn">شغّل</button>
+    <button id="stopBtn" class="ghost-btn" hidden>وقف</button>
+    <button id="clearBtn" class="ghost-btn">امسح</button>
+  </div>
+
+  <footer class="answerbar">
+    <button id="micBtn" class="mic-btn" aria-label="اتكلم"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
+    <input id="answerInput" class="answer-input" type="text" placeholder="اكتب ردك للمعلم..." autocomplete="off">
+    <button id="sendBtn" class="send-btn" aria-label="ابعت">إرسال</button>
+  </footer>
+</section>
+
+<!-- إعدادات -->
+<div id="settings" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h2>الإعدادات</h2>
+      <button id="closeSettings" class="icon-btn" aria-label="اقفل">✕</button>
+    </div>
+    <label class="field">
+      <span>مفتاح Gemini (اختياري)</span>
+      <input id="keyInput" type="password" dir="ltr" placeholder="AIza..." autocomplete="off">
+      <small>من غير مفتاح، الشرح بيشتغل بجُمل جاهزة. المفتاح بيتخزن في متصفحك بس.</small>
+      <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">هات مفتاح من AI Studio</a>
+    </label>
+    <label class="field">
+      <span>الموديل</span>
+      <input id="modelInput" type="text" dir="ltr" placeholder="gemini-2.5-flash">
+    </label>
+    <label class="field">
+      <span>صوت المدرّس</span>
+      <select id="voiceSelect"></select>
+      <small>لو مش لاقي صوت مصري، أي صوت عربي بيمشي.</small>
+    </label>
+    <label class="field row">
+      <span>الصوت شغال</span>
+      <input id="soundToggle" type="checkbox" checked>
+    </label>
+    <div class="sheet-actions">
+      <button id="saveSettings" class="run-btn">حفظ</button>
+      <button id="resetProgress" class="ghost-btn">ابدأ من المستوى الأول</button>
+    </div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="teachers.js"></script>
+<script src="speech.js"></script>
+<script src="brain.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
