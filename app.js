@@ -40,6 +40,8 @@
     rec: null,
     listening: false,
     lastLine: '',
+    demo: null,
+    demoRunning: false,
     view: null,
     trail: {}
   };
@@ -114,6 +116,87 @@
     return head + 'المستوى ' + ar(lv.id) + ': ' + lv.title + '. ' + L.goal;
   }
 
+  var DEMO_LINES = {
+    move: 'هضيف forward، يعني خطوة لقدام.',
+    right: 'هضيف right، يعني لف يمين.',
+    left: 'هضيف left، يعني لف شمال.',
+    repeat: 'هضيف repeat، وده بيكرر اللي جواه.',
+    'if': 'هضيف if، وده بينفّذ بشرط.'
+  };
+  var DEMO_MAX = 3;
+
+  function demoSteps() {
+    var lv = level(), prog, steps = [];
+    try { prog = Core.parse(lv.solution); } catch (e) { return steps; }
+    (function walk(list) {
+      for (var i = 0; i < list.length && steps.length < DEMO_MAX; i++) {
+        var n = list[i];
+        steps.push({ kind: n.kind });
+        if (n.body && n.body.length) walk(n.body);
+      }
+    })(prog);
+    return steps;
+  }
+
+  function clearGlow() {
+    Array.prototype.forEach.call(document.querySelectorAll('.pal-btn.demo-glow'), function (b) {
+      b.classList.remove('demo-glow');
+    });
+  }
+
+  function glowPalette(kind) {
+    clearGlow();
+    var b = el.palette.querySelector('.pal-btn.' + kind);
+    if (b) b.classList.add('demo-glow');
+  }
+
+  function stopDemo() {
+    S.demo = null;
+    S.demoRunning = false;
+    clearGlow();
+  }
+
+  function startDemo(onDone) {
+    stopDemo();
+    var steps = demoSteps();
+    if (!steps.length) { if (onDone) onDone(); return; }
+    if (S.mode === 'text') setMode('blocks');
+    S.program = [];
+    S.target = null;
+    renderProgram();
+    syncCode();
+    updatePaletteAttention();
+    S.demo = { i: 0, steps: steps, onDone: onDone };
+    demoNext();
+  }
+
+  function demoNext() {
+    var d = S.demo;
+    if (!d) return;
+    if (d.i >= d.steps.length) { demoRun(); return; }
+    var st = d.steps[d.i++];
+    glowPalette(st.kind);
+    addNode(st.kind);
+    say(DEMO_LINES[st.kind] || 'هضيف البلوك ده.', {
+      key: 'demo-' + teacher().gender + '-' + st.kind,
+      after: function () {
+        if (!S.demo) return;
+        setTimeout(demoNext, 260);
+      }
+    });
+  }
+
+  function demoRun() {
+    var d = S.demo;
+    if (!d) return;
+    S.demoRunning = true;
+    onRun();
+    say('هدوس شغّل وأشوف.', {
+      key: 'demo-' + teacher().gender + '-run',
+      after: function () { }
+    });
+  }
+
   function speakIntro(first) {
     var L = LESSONS[level().id] || {}, lv = level(), t = teacher();
     var words = lv.palette.map(function (k) { return KIND_WORD[k]; }).filter(Boolean);
@@ -124,7 +207,9 @@
           say(L.goal, {
             key: 'goal-' + lv.id,
             after: function () {
-              say(L.question, { key: 'question-' + lv.id, after: maybeListen });
+              startDemo(function () {
+                say(L.question, { key: 'question-' + lv.id, after: maybeListen });
+              });
             }
           });
         });
@@ -438,6 +523,7 @@
 
   /** لو الطالب في وضع الكتابة، البلوك بيرجّعه لوضع البلوكات ويضيفه. */
   function addFromPalette(kind) {
+    stopDemo();
     if (S.mode === 'text') {
       try {
         S.program = Core.parse(el.codeArea.value);
@@ -706,6 +792,24 @@
   function finishRun() {
     var res = S.lastResult, lv = level(), t = teacher();
     if (!res) return;
+    if (S.demoRunning) {
+      S.demoRunning = false;
+      var d = S.demo;
+      say('شوفت؟ كده البرنامج بيشتغل. دورك انت، جرّب لوحدك.', {
+        key: 'demo-' + t.gender + '-done',
+        after: function () {
+          S.program = [];
+          S.target = null;
+          renderProgram();
+          syncCode();
+          updatePaletteAttention();
+          var cb = d && d.onDone;
+          stopDemo();
+          if (cb) cb();
+        }
+      });
+      return;
+    }
     if (res.success) {
       S.solved[lv.id] = true;
       store.set('solved', S.solved);
@@ -930,7 +1034,7 @@
       'starsBadge', 'flash', 'program', 'codeArea', 'palette', 'targetHint', 'runBtn', 'stopBtn',
       'clearBtn', 'hintBtn', 'micBtn', 'answerInput', 'sendBtn', 'settings', 'closeSettings', 'keyInput',
       'modelInput', 'voiceSelect', 'soundToggle', 'saveSettings', 'resetProgress', 'suggest', 'codeError',
-      'soundBtn', 'voiceNote', 'voiceNow', 'voiceNowEn', 'testVoice', 'guide', 'guideOk', 'guideLink'].forEach(function (id) {
+      'soundBtn', 'voiceNote', 'voiceNow', 'voiceNowEn', 'testVoice', 'guide', 'guideOk', 'guideLink', 'demoBtn'].forEach(function (id) {
         el[id] = $(id);
       });
   }
@@ -980,6 +1084,7 @@
     });
 
     el.backBtn.addEventListener('click', function () {
+      stopDemo();
       stopRun();
       Speech.stop();
       stopListening();
@@ -989,16 +1094,22 @@
     });
 
     Array.prototype.forEach.call(document.querySelectorAll('.tab[data-mode]'), function (b) {
-      b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+      b.addEventListener('click', function () { stopDemo(); setMode(b.getAttribute('data-mode')); });
+    });
+    if (el.demoBtn) el.demoBtn.addEventListener('click', function () {
+      stopDemo();
+      Speech.stop();
+      startDemo(function () { });
     });
     el.hintBtn.addEventListener('click', function () {
+      stopDemo();
       var L = LESSONS[level().id] || {};
       say(teacher().lines.stuck, {
         key: 'stuck-' + teacher().id,
         after: function () { say(L.hint || 'جرب تشغّل البرنامج وشوف حصل إيه.', { key: 'hint-' + level().id }); }
       });
     });
-    el.runBtn.addEventListener('click', onRun);
+    el.runBtn.addEventListener('click', function () { stopDemo(); onRun(); });
     el.stopBtn.addEventListener('click', stopRun);
     el.clearBtn.addEventListener('click', function () {
       stopRun();

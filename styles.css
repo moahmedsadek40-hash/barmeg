@@ -618,3 +618,14 @@ button { cursor: pointer; border: 0; background: none; }
   margin-top: 2px;
 }
 .guide-steps b { font-weight: 800; }
+
+.demo-tab { color: var(--brand); }
+.pal-btn.demo-glow {
+  animation: demoglow 1s ease-in-out infinite;
+  outline: 3px solid rgba(255, 138, 61, .85);
+  outline-offset: 2px;
+}
+@keyframes demoglow {
+  0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(255, 138, 61, .55); }
+  50% { transform: translateY(-3px); box-shadow: 0 0 0 8px rgba(255, 138, 61, 0); }
+}
