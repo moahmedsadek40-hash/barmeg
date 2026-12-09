@@ -41,7 +41,14 @@ button, input, select, textarea {
 
 button { cursor: pointer; border: 0; background: none; }
 
-.screen { height: 100dvh; display: flex; flex-direction: column; }
+.screen {
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
 /* ---------- welcome ---------- */
 .welcome {
@@ -93,7 +100,11 @@ button { cursor: pointer; border: 0; background: none; }
 .link-btn { color: var(--muted); font-size: 13px; text-decoration: underline; align-self: center; }
 
 /* ---------- lesson ---------- */
-.lesson { height: 100dvh; }
+.lesson {
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
+}
 
 .topbar {
   display: flex;
@@ -578,3 +589,6 @@ button { cursor: pointer; border: 0; background: none; }
 .palette .pal-btn { flex: none; min-width: 0; padding: 7px 2px; width: 100%; }
 .palette .pal-btn b { font-size: 12.5px; letter-spacing: 0; }
 .palette .pal-btn span { font-size: 10px; margin-top: 1px; white-space: nowrap; }
+
+.actionbar, .answerbar { position: relative; z-index: 25; }
+.actionbar.palette-bar { background: var(--bg); border-top: 1px solid var(--line); padding-bottom: 4px; }

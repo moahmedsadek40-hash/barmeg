@@ -1010,7 +1010,17 @@
     window.addEventListener('resize', function () { drawGrid(); });
   }
 
+  /** ارتفاع الشاشة الحقيقي، عشان الشريط السفلي يفضل ظاهر على أي تليفون. */
+  function setViewportHeight() {
+    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+    if (h > 0) document.documentElement.style.setProperty('--vh', (h / 100) + 'px');
+  }
+
   function init() {
+    setViewportHeight();
+    window.addEventListener('resize', setViewportHeight);
+    window.addEventListener('orientationchange', setViewportHeight);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', setViewportHeight);
     cacheEls();
     if (S.teacherId === 'male') S.teacherId = 'karim';
     if (S.teacherId === 'female') S.teacherId = 'hoda';
