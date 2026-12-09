@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1b2d">
 <title>كودي — تعلّم البرمجة بالكلام والبلوكات</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232f6bff'/%3E%3Ctext x='50' y='70' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif'%3E%3C/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261209d">
+<link rel="stylesheet" href="styles.css?v=20261209e">
 </head>
 <body>
 
@@ -19,6 +19,7 @@
   <p class="pick">اختار مدرّسك</p>
   <div id="teacherCards" class="teacher-cards"></div>
   <p class="welcome-foot">الصوت بيشتغل من المتصفح. لو مش سامع، الكلام مكتوب على الشاشة.</p>
+  <button id="guideLink" class="link-btn">إزاي تستخدم كودي؟</button>
   <button id="welcomeSettings" class="link-btn">⚙ إعدادات</button>
 </section>
 
@@ -87,6 +88,23 @@
   </footer>
 </section>
 
+<!-- دليل الاستخدام -->
+<div id="guide" class="sheet" hidden>
+  <div class="sheet-card guide-card">
+    <div class="sheet-head">
+      <h2>إزاي تستخدم كودي؟</h2>
+    </div>
+    <ol class="guide-steps">
+      <li><b>اختار مدرّسك</b> من اللي تحت.</li>
+      <li><b>اسمعه</b> وهو بيشرح المستوى.</li>
+      <li><b>ضيف بلوكات</b> من الشريط اللي تحت.</li>
+      <li><b>دوس شغّل</b> وشوف الروبوت بيمشي.</li>
+      <li><b>اسأله أي حاجة</b> في الخانة اللي تحت.</li>
+    </ol>
+    <button id="guideOk" class="run-btn">فهمت، يلا بينا</button>
+  </div>
+</div>
+
 <!-- إعدادات -->
 <div id="settings" class="sheet" hidden>
   <div class="sheet-card">
@@ -123,12 +141,12 @@
   </div>
 </div>
 
-<script src="core.js?v=20261209d"></script>
-<script src="teachers.js?v=20261209d"></script>
-<script src="qa.js?v=20261209d"></script>
-<script src="audio-manifest.js?v=20261209d"></script>
-<script src="speech.js?v=20261209d"></script>
-<script src="brain.js?v=20261209d"></script>
-<script src="app.js?v=20261209d"></script>
+<script src="core.js?v=20261209e"></script>
+<script src="teachers.js?v=20261209e"></script>
+<script src="qa.js?v=20261209e"></script>
+<script src="audio-manifest.js?v=20261209e"></script>
+<script src="speech.js?v=20261209e"></script>
+<script src="brain.js?v=20261209e"></script>
+<script src="app.js?v=20261209e"></script>
 </body>
 </html>

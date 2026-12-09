@@ -845,6 +845,15 @@
   }
 
   /* ---------------- الإعدادات ---------------- */
+  function openGuide() {
+    if (el.guide) el.guide.hidden = false;
+  }
+
+  function closeGuide(remember) {
+    if (el.guide) el.guide.hidden = true;
+    if (remember) store.set('guide', 1);
+  }
+
   function openSettings() {
     el.keyInput.value = S.key || '';
     el.modelInput.value = S.model || 'gemini-2.5-flash';
@@ -921,7 +930,7 @@
       'starsBadge', 'flash', 'program', 'codeArea', 'palette', 'targetHint', 'runBtn', 'stopBtn',
       'clearBtn', 'hintBtn', 'micBtn', 'answerInput', 'sendBtn', 'settings', 'closeSettings', 'keyInput',
       'modelInput', 'voiceSelect', 'soundToggle', 'saveSettings', 'resetProgress', 'suggest', 'codeError',
-      'soundBtn', 'voiceNote', 'voiceNow', 'voiceNowEn', 'testVoice'].forEach(function (id) {
+      'soundBtn', 'voiceNote', 'voiceNow', 'voiceNowEn', 'testVoice', 'guide', 'guideOk', 'guideLink'].forEach(function (id) {
         el[id] = $(id);
       });
   }
@@ -944,6 +953,9 @@
         updateVoiceNote();
       });
     }
+    if (el.guideOk) el.guideOk.addEventListener('click', function () { closeGuide(true); });
+    if (el.guideLink) el.guideLink.addEventListener('click', function () { openGuide(); });
+    if (el.guide) el.guide.addEventListener('click', function (e) { if (e.target === el.guide) closeGuide(true); });
     if (el.testVoice) {
       el.testVoice.addEventListener('click', function () {
         Speech.unlock();
@@ -1035,6 +1047,8 @@
         el.bubbleText.textContent = 'المتصفح ده مفيهوش صوت عربي. الكلام مكتوب هنا، ولو عايز صوت نزّل صوت عربي من إعدادات التليفون.';
       }
     });
+
+    if (!store.get('guide', 0)) openGuide();
 
     var params = new URLSearchParams(location.search);
     if (params.get('silent') === '1') S.sound = false;
