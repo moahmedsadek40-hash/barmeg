@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1b2d">
 <title>كودي — تعلّم البرمجة بالكلام والبلوكات</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232f6bff'/%3E%3Ctext x='50' y='70' font-size='58' text-anchor='middle' fill='white' font-family='sans-serif'%3E%3C/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261209i">
+<link rel="stylesheet" href="styles.css?v=20261211a">
 </head>
 <body>
 
@@ -16,6 +16,33 @@
     <div class="brand-mark">كودي</div>
     <p class="brand-sub">كودي منصة عربية بتعلّم الطفل البرمجة بالكلام: مدرّس بيشرح ويسمع، وبلوكات بتتحوّل لكود حقيقي على الشاشة</p>
   </div>
+  <div id="accountBar" class="account-bar" hidden>
+    <div id="acctGuest">
+      <p class="acct-title">سجّل دخولك وتقدّمك يفضل معاك</p>
+      <p class="acct-sub">تكمّل من أي موبايل من نفس المستوى اللي وقفت عنده.</p>
+      <div class="acct-btns">
+        <button id="googleBtn" class="acct-btn acct-google" type="button">
+          <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.7 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.7c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.8-10.1 6.8-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.6-5.9c-2.1 1.4-4.8 2.4-7.6 2.4-6.4 0-11.7-3.8-13.6-9.3l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+          <span>الدخول بجوجل</span>
+        </button>
+        <button id="facebookBtn" class="acct-btn acct-facebook" type="button">
+          <span class="acct-fb-f" aria-hidden="true">f</span>
+          <span>الدخول بفيسبوك</span>
+        </button>
+      </div>
+      <p id="acctMsg" class="acct-msg" hidden></p>
+      <p class="acct-note">أو كمّل من غير تسجيل، والتقدّم هيفضل على الجهاز ده بس.</p>
+    </div>
+    <div id="acctIn" class="acct-in" hidden>
+      <img id="acctPhoto" class="acct-photo" alt="" hidden>
+      <span class="acct-who">
+        <span id="acctName" class="acct-name">—</span>
+        <span id="acctState" class="acct-state">تقدّمك محفوظ على حسابك</span>
+      </span>
+      <button id="signOutBtn" class="acct-out" type="button">خروج</button>
+    </div>
+  </div>
+
   <p class="pick">اختار مدرّسك</p>
   <div id="teacherCards" class="teacher-cards"></div>
   <p class="welcome-foot">الصوت بيشتغل من المتصفح. لو مش سامع، الكلام مكتوب على الشاشة.</p>
@@ -113,6 +140,10 @@
       <h2>الإعدادات</h2>
       <button id="closeSettings" class="icon-btn" aria-label="اقفل">✕</button>
     </div>
+    <div class="acct-settings" id="acctSettings" hidden>
+      <div class="acct-settings-line" id="acctSettingsLine">—</div>
+      <div class="acct-settings-btns" id="acctSettingsBtns"></div>
+    </div>
     <label class="field">
       <span>مفتاح Gemini (اختياري)</span>
       <input id="keyInput" type="password" dir="ltr" placeholder="AIza..." autocomplete="off">
@@ -142,12 +173,14 @@
   </div>
 </div>
 
+<script src="firebase-config.js?v=20261211a"></script>
+<script src="auth.js?v=20261211a"></script>
 <script src="core.js?v=20261209i"></script>
 <script src="teachers.js?v=20261209i"></script>
 <script src="qa.js?v=20261209i"></script>
 <script src="audio-manifest.js?v=20261209i"></script>
 <script src="speech.js?v=20261209i"></script>
 <script src="brain.js?v=20261209i"></script>
-<script src="app.js?v=20261209i"></script>
+<script src="app.js?v=20261211a"></script>
 </body>
 </html>

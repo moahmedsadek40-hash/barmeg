@@ -21,6 +21,10 @@
 | `brain.js` | اختيار الإجابة من البنك، وسؤال Gemini لو فيه مفتاح |
 | `speech.js` | الكلام والسمع |
 | `app.js` | الشاشات والتفاعل |
+| `firebase-config.js` | إعدادات مشروع Firebase (المكان الوحيد اللي بيتعدل بعد التفعيل) |
+| `auth.js` | الدخول بجوجل وفيسبوك + مزامنة التقدّم |
+| `privacy.html` | سياسة الخصوصية (مطلوبة لمود Live في فيسبوك) |
+| `terms.html` | شروط الاستخدام |
 
 ## إضافة مدرّس جديد
 
@@ -62,3 +66,32 @@
 ## الكلمات المفتاحية
 
 الكود بالإنجليزي: `forward`, `right`, `left`, `repeat n { }`, `if clear { }`, `if wall { }`, `if star { }`. الشرح والواجهة بالمصري.
+
+## تسجيل الدخول بجوجل وفيسبوك
+
+التطبيق بيفضل شغال من غير تسجيل: التقدّم بيتحفظ في `localStorage` على الجهاز.
+لما `firebase-config.js` يبقى فيه إعدادات، بيظهر شريط الحساب في شاشة البداية، والتقدّم بيتزامن مع الحساب في Firestore.
+
+- الدخول بطريقتين بس: Google و Facebook، مفيش إيميل/باسورد ولا أي مزوّد تاني.
+- الملفات: `firebase-config.js` (الإعدادات) و`auth.js` (المنطق). مفيش أسرار في الكود: مفتاح Firebase ويب علني، والحماية من قواعد Firestore.
+- لو الإعدادات فاضية، `auth.js` بيسكت وكل حاجة بتشتغل زي الأول.
+- `index.html?acct=demo` بيعرض شكل شاشة الحساب قبل التفعيل (أزرار مقفولة ومكتوب إنها معاينة).
+
+### قواعد Firestore
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+المستند: `users/{uid}` → `{ level, solved, name, updated }`.
+
+### الدومينات المسموحة في Firebase
+
+Authentication → Settings → Authorized domains: لازم يكون فيها `moahmedsadek40-hash.github.io` (والدومين اللي بتجرّب منه).
