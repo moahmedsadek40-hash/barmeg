@@ -629,3 +629,58 @@ button { cursor: pointer; border: 0; background: none; }
   0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(255, 138, 61, .55); }
   50% { transform: translateY(-3px); box-shadow: 0 0 0 8px rgba(255, 138, 61, 0); }
 }
+
+/* ---------------- حساب الطفل (جوجل / فيسبوك) ---------------- */
+.account-bar {
+  margin: 12px 0 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+}
+.acct-title { margin: 0; font-weight: 800; font-size: 14.5px; text-align: center; }
+.acct-sub { margin: 3px 0 10px; font-size: 12.5px; color: var(--muted); text-align: center; }
+.acct-btns { display: flex; gap: 8px; }
+.acct-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 9px 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.acct-btn:disabled { opacity: .55; }
+.acct-btn svg { flex: 0 0 auto; }
+.acct-facebook { background: #1877f2; border-color: #1877f2; color: #fff; }
+.acct-note { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); text-align: center; }
+.acct-msg { margin: 8px 0 0; font-size: 12.5px; color: var(--red); text-align: center; }
+.acct-in { display: flex; align-items: center; gap: 10px; }
+.acct-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #eaf0ff; }
+.acct-who { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.acct-name { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-state { font-size: 11.5px; color: var(--muted); }
+.acct-out {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.acct-settings { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.acct-settings-line { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.acct-settings-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.acct-settings-btns .acct-btn { flex: 1 1 130px; }
+.acct-settings-btns .acct-out-btn { flex: 1 1 130px; }
+.acct-fb-f { font-weight: 900; font-size: 17px; line-height: 1; font-family: Georgia, "Times New Roman", serif; }

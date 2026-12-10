@@ -8,6 +8,7 @@
   var LESSONS = Teachers.LESSONS;
   var Speech = window.Speech;
   var Brain = window.Brain;
+  var Auth = window.Auth;
 
   function $(id) { return document.getElementById(id); }
 
@@ -50,6 +51,158 @@
 
   function teacher() { return T[S.teacherId] || Teachers.ROSTER[0]; }
   function level() { return Core.LEVELS[Math.min(S.levelIndex, Core.LEVELS.length - 1)]; }
+
+  /* ---------------- الحساب والتقدّم ---------------- */
+  /* ?acct=demo بيعرض شكل شاشة الحساب قبل ما Firebase يتظبط. */
+  var ACCT_DEMO = /[?&]acct=demo/.test(location.search);
+
+  function progressNow() {
+    return { level: S.levelIndex, solved: S.solved };
+  }
+
+  function saveProgress() {
+    if (Auth && Auth.available) Auth.save(progressNow());
+  }
+
+  /** تقدم الحساب بيضاف على اللي على الجهاز، ومش بينزّل حد لمستوى ورا. */
+  function applyRemoteProgress(p) {
+    if (!p) return false;
+    var levelMoved = false;
+    if (typeof p.level === 'number' && p.level > S.levelIndex) {
+      S.levelIndex = Math.min(p.level, Core.LEVELS.length - 1);
+      store.set('level', S.levelIndex);
+      levelMoved = true;
+    }
+    if (p.solved && typeof p.solved === 'object') {
+      var added = false;
+      Object.keys(p.solved).forEach(function (k) {
+        if (p.solved[k] && !S.solved[k]) { S.solved[k] = true; added = true; }
+      });
+      if (added) store.set('solved', S.solved);
+    }
+    return levelMoved;
+  }
+
+  function mkAcctBtn(label, cls, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function doSignIn(kind) {
+    if (!Auth || !Auth.ready) return;
+    Speech.stop();
+    Auth.signIn(kind).catch(function () { paintAccount(); });
+  }
+
+  function paintAccount() {
+    if (!el.accountBar) return;
+    var available = !!(Auth && Auth.available);
+    var demo = ACCT_DEMO && !available;
+    el.accountBar.hidden = !(available || demo);
+    if (el.acctSettings) el.acctSettings.hidden = !(available || demo);
+    if (!available && !demo) return;
+
+    if (demo) {
+      el.acctGuest.hidden = false;
+      el.acctIn.hidden = true;
+      el.googleBtn.disabled = true;
+      el.facebookBtn.disabled = true;
+      el.acctMsg.textContent = 'ده شكل الشاشة بس. الأزرار بتشتغل بعد ما نفعّل Firebase.';
+      el.acctMsg.hidden = false;
+      if (el.acctSettingsLine) el.acctSettingsLine.textContent = 'الحساب هيتفعّل بعد خطوات Firebase.';
+      if (el.acctSettingsBtns) el.acctSettingsBtns.innerHTML = '';
+      return;
+    }
+
+    var u = Auth.user;
+    el.acctGuest.hidden = !!u;
+    el.acctIn.hidden = !u;
+
+    if (u) {
+      el.acctName.textContent = u.name || u.email || 'حسابك';
+      if (u.photo) {
+        el.acctPhoto.src = u.photo;
+        el.acctPhoto.hidden = false;
+      } else {
+        el.acctPhoto.hidden = true;
+        el.acctPhoto.removeAttribute('src');
+      }
+    }
+
+    if (Auth.error && !u) {
+      el.acctMsg.textContent = Auth.error;
+      el.acctMsg.hidden = false;
+    } else {
+      el.acctMsg.hidden = true;
+      el.acctMsg.textContent = '';
+    }
+
+    var busy = Auth.busy || '';
+    [['google', el.googleBtn], ['facebook', el.facebookBtn]].forEach(function (pair) {
+      var btn = pair[1];
+      if (!btn) return;
+      btn.disabled = !!busy;
+      btn.classList.toggle('busy', busy === pair[0]);
+    });
+
+    paintSettingsAccount(u, busy);
+  }
+
+  function paintSettingsAccount(u, busy) {
+    if (!el.acctSettingsLine || !el.acctSettingsBtns) return;
+    el.acctSettingsLine.textContent = u
+      ? 'مسجّل دخول: ' + (u.name || u.email || 'حسابك') + '. تقدّمك محفوظ على الحساب.'
+      : 'مش مسجّل دخول. تقدّمك على الجهاز ده بس.';
+    var box = el.acctSettingsBtns;
+    box.innerHTML = '';
+    if (u) {
+      box.appendChild(mkAcctBtn('خروج من الحساب', 'ghost-btn acct-out-btn', function () { Auth.signOut(); }));
+    } else {
+      box.appendChild(mkAcctBtn('الدخول بجوجل', 'acct-btn acct-google', function () { doSignIn('google'); }));
+      box.appendChild(mkAcctBtn('الدخول بفيسبوك', 'acct-btn acct-facebook', function () { doSignIn('facebook'); }));
+      if (busy) {
+        var w = document.createElement('p');
+        w.className = 'acct-msg';
+        w.textContent = 'بنفتح صفحة الدخول...';
+        box.appendChild(w);
+      } else if (Auth.error) {
+        var m = document.createElement('p');
+        m.className = 'acct-msg';
+        m.textContent = Auth.error;
+        box.appendChild(m);
+      }
+    }
+  }
+
+  function initAccount() {
+    if (!Auth) return;
+    ['accountBar', 'acctGuest', 'acctIn', 'acctPhoto', 'acctName', 'acctState', 'acctMsg',
+      'googleBtn', 'facebookBtn', 'signOutBtn', 'acctSettings', 'acctSettingsLine',
+      'acctSettingsBtns'].forEach(function (id) { el[id] = $(id); });
+    if (el.googleBtn) el.googleBtn.addEventListener('click', function () { doSignIn('google'); });
+    if (el.facebookBtn) el.facebookBtn.addEventListener('click', function () { doSignIn('facebook'); });
+    if (el.signOutBtn) el.signOutBtn.addEventListener('click', function () { Auth.signOut(); });
+
+    Auth.onChange(function (u) {
+      paintAccount();
+      if (!u) return;
+      Auth.pull(u.uid).then(function (p) {
+        var moved = applyRemoteProgress(p);
+        saveProgress();
+        paintAccount();
+        if (moved && !el.lesson.hidden) {
+          renderLevel();
+          say('لقيت تقدّمك على حسابك. رجعناك للمستوى ' + ar(S.levelIndex + 1) + '.', { key: 'sync-back' });
+        }
+      });
+    });
+
+    Auth.init().then(function () { paintAccount(); });
+  }
 
   var KIND_WORD = {};
   KIND_WORD[Core.MOVE] = 'forward';
@@ -813,6 +966,7 @@
     if (res.success) {
       S.solved[lv.id] = true;
       store.set('solved', S.solved);
+      saveProgress();
       S.lastRunText = 'نجح في ' + res.steps + ' خطوة';
       el.flash.classList.remove('on');
       say(t.lines.praise, {
@@ -869,6 +1023,7 @@
     if (S.levelIndex >= Core.LEVELS.length - 1) return;
     S.levelIndex++;
     store.set('level', S.levelIndex);
+    saveProgress();
     S.history = [];
     renderLevel();
     speakIntro(false);
@@ -959,6 +1114,7 @@
   }
 
   function openSettings() {
+    paintAccount();
     el.keyInput.value = S.key || '';
     el.modelInput.value = S.model || 'gemini-2.5-flash';
     el.soundToggle.checked = !!S.sound;
@@ -1078,6 +1234,7 @@
     el.saveSettings.addEventListener('click', saveSettings);
     el.resetProgress.addEventListener('click', function () {
       S.levelIndex = 0; S.solved = {}; store.set('level', 0); store.set('solved', {});
+      saveProgress();
       el.settings.hidden = true;
       renderLevel();
       speakIntro(false);
@@ -1150,6 +1307,7 @@
     if (!T[S.teacherId]) S.teacherId = Teachers.ROSTER[0].id;
     renderWelcome();
     wire();
+    initAccount();
     Speech.init(function (voices) {
       paintSoundBtn();
       updateVoiceNote();
