@@ -80,8 +80,6 @@
     return 'مش قادر أسجل دخول دلوقتي. جرّب تاني بعد شوية.';
   }
 
-  var MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile/i.test(root.navigator.userAgent || '');
-
   function needsRedirect(err) {
     var code = (err && (err.code || (err.error && err.error.code))) || '';
     return code === 'auth/popup-blocked' ||
@@ -159,11 +157,6 @@
       if (root.console && root.console.warn) root.console.warn('sign-in failed:', err2 && err2.code);
       notify();
       throw err2;
-    }
-
-    // الموبايل بيمنع النوافذ كتير، فبنروح للصفحة ونرجع — دي الطريقة الموصى بيها.
-    if (MOBILE_UA) {
-      return Auth._auth.signInWithRedirect(provider).catch(fail);
     }
 
     return Auth._auth.signInWithPopup(provider).then(function () {
