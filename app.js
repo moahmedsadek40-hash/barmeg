@@ -12,12 +12,24 @@
 
   function $(id) { return document.getElementById(id); }
 
+  /* التقدّم بيتحفظ لكل حساب لوحده على نفس الجهاز: barmeg.<uid>.level.
+     من غير حساب، بيتحفظ تحت مفتاح الجهاز زي الأول (barmeg.level).
+     باقي الإعدادات (المدرّس، المفتاح، الصوت) بتفضل على الجهاز لكل الناس. */
+  var PROGRESS_KEYS = { level: 1, solved: 1 };
+
   var store = {
+    prefix: '',
+    key: function (k) {
+      return 'barmeg.' + (PROGRESS_KEYS[k] && store.prefix ? store.prefix + '.' : '') + k;
+    },
     get: function (k, d) {
-      try { var v = localStorage.getItem('barmeg.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+      try { var v = localStorage.getItem(store.key(k)); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
     },
     set: function (k, v) {
-      try { localStorage.setItem('barmeg.' + k, JSON.stringify(v)); } catch (e) { }
+      try { localStorage.setItem(store.key(k), JSON.stringify(v)); } catch (e) { }
+    },
+    remove: function (k) {
+      try { localStorage.removeItem(store.key(k)); } catch (e) { }
     }
   };
 
@@ -81,6 +93,24 @@
       if (added) store.set('solved', S.solved);
     }
     return levelMoved;
+  }
+
+  /** بنحوّل التقدّم المعروض لتقدّم الحساب اللي دخل، أو لحساب الجهاز لو خرج. */
+  function useAccountProgress(uid) {
+    store.prefix = uid || '';
+    var lv = store.get('level', 0);
+    S.levelIndex = (typeof lv === 'number' && lv > 0) ? Math.min(lv, Core.LEVELS.length - 1) : 0;
+    var sv = store.get('solved', {});
+    S.solved = (sv && typeof sv === 'object') ? sv : {};
+  }
+
+  /** لو الطفل جوّه الدرس، بنعيد رسمه بالتقدّم اللي بقى معروض. */
+  function repaintProgress(remoteMoved) {
+    if (!el.lesson || el.lesson.hidden) return;
+    renderLevel();
+    if (remoteMoved) {
+      say('لقيت تقدّمك على حسابك. رجعناك للمستوى ' + ar(S.levelIndex + 1) + '.', { key: 'sync-back' });
+    }
   }
 
   function mkAcctBtn(label, cls, fn) {
@@ -192,16 +222,15 @@
     if (el.signOutBtn) el.signOutBtn.addEventListener('click', function () { Auth.signOut(); });
 
     Auth.onChange(function (u) {
+      useAccountProgress(u && u.uid);
       paintAccount();
+      repaintProgress(false);
       if (!u) return;
       Auth.pull(u.uid).then(function (p) {
         var moved = applyRemoteProgress(p);
         saveProgress();
         paintAccount();
-        if (moved && !el.lesson.hidden) {
-          renderLevel();
-          say('لقيت تقدّمك على حسابك. رجعناك للمستوى ' + ar(S.levelIndex + 1) + '.', { key: 'sync-back' });
-        }
+        repaintProgress(moved);
       });
     });
 
@@ -1237,11 +1266,19 @@
     el.settings.addEventListener('click', function (e) { if (e.target === el.settings) el.settings.hidden = true; });
     el.saveSettings.addEventListener('click', saveSettings);
     el.resetProgress.addEventListener('click', function () {
-      S.levelIndex = 0; S.solved = {}; store.set('level', 0); store.set('solved', {});
-      saveProgress();
+      var onAccount = !!(Auth && Auth.sync && Auth.user);
+      S.levelIndex = 0; S.solved = {};
+      store.remove('level'); store.remove('solved');
       el.settings.hidden = true;
       renderLevel();
-      speakIntro(false);
+      if (!onAccount) { speakIntro(false); return; }
+      // الحذف بيتنفّذ على السيرفر فعلاً (المستند بيتشال)، مش تصفير.
+      say('بنمسح تقدّمك من حسابك...', { key: 'clearing-acct' });
+      Auth.clearRemote().then(function (ok) {
+        say(ok ? 'مسحنا تقدّمك من حسابك ومن الجهاز.'
+               : 'مسحنا التقدّم من الجهاز. مسح الحساب متمّش، جرّب تاني لما النت يرجع.',
+            { key: ok ? 'cleared-acct' : 'cleared-acct-fail' });
+      });
     });
 
     el.backBtn.addEventListener('click', function () {

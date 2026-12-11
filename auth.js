@@ -206,6 +206,19 @@
     return Auth._db.collection('users').doc(user.uid).set(doc, { merge: true }).catch(function () { });
   };
 
+  /** حذف بيانات الحساب من السيرفر (مستند users/{uid}) — حذف حقيقي مش تصفير. */
+  Auth.clearRemote = function () {
+    if (!Auth.sync || !Auth.user || !Auth._db) return Promise.resolve(false);
+    if (Auth._timer) { clearTimeout(Auth._timer); Auth._timer = null; }
+    Auth._pending = null;
+    return Auth._db.collection('users').doc(Auth.user.uid).delete().then(function () {
+      return true;
+    }).catch(function (err) {
+      if (root.console && root.console.warn) root.console.warn('clear failed:', err && err.code);
+      return false;
+    });
+  };
+
   // لو قفل التاب قبل ما الحفظ يتم، بنحاول نحفظ بسرعة.
   if (root.addEventListener) {
     root.addEventListener('pagehide', function () { if (Auth._pending) Auth.flush(); });
