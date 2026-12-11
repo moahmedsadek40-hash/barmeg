@@ -101,8 +101,11 @@
   function paintAccount() {
     if (!el.accountBar) return;
     var available = !!(Auth && Auth.available);
+    var sync = available && Auth.sync;
     var demo = ACCT_DEMO && !available;
-    el.accountBar.hidden = !(available || demo);
+    // كارت الدخول في شاشة البداية بيظهر بس لما حفظ التقدّم على الحساب يبقى مفعّل،
+    // عشان ما نوعدش الطفل بحاجة مش شغالة. الدخول نفسه موجود في الإعدادات.
+    el.accountBar.hidden = !(sync || demo);
     if (el.acctSettings) el.acctSettings.hidden = !(available || demo);
     if (!available && !demo) return;
 
@@ -155,7 +158,8 @@
   function paintSettingsAccount(u, busy) {
     if (!el.acctSettingsLine || !el.acctSettingsBtns) return;
     el.acctSettingsLine.textContent = u
-      ? 'مسجّل دخول: ' + (u.name || u.email || 'حسابك') + '. تقدّمك محفوظ على الحساب.'
+      ? 'مسجّل دخول: ' + (u.name || u.email || 'حسابك') +
+        (Auth.sync ? '. تقدّمك محفوظ على الحساب.' : ' (حفظ التقدّم على الحساب مش مفعّل).')
       : 'مش مسجّل دخول. تقدّمك على الجهاز ده بس.';
     var box = el.acctSettingsBtns;
     box.innerHTML = '';

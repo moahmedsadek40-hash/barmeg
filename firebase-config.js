@@ -1,21 +1,18 @@
-/* إعدادات Firebase — ده الملف الوحيد اللي بيتعدل بعد ما تعمل مشروع Firebase.
-   لو سايبه null، التطبيق شغال عادي من غير تسجيل دخول، والتقدم بيتحفظ على الجهاز بس.
+/* إعدادات Firebase لمشروع barmeg — دي القيم اللي جاية من Firebase Console.
+   القيم دي مش أسرار: مفتاح الويب بيبان في المتصفح لأي حد بيفتح التطبيق،
+   والحماية بتيجي من قواعد Firestore (كل حساب يقدر يقرأ ويكتب بياناته هو بس).
 
-   إزاي تجيبها:
-   Firebase Console → ⚙ Project settings → Your apps → Web app (</>) → SDK setup and configuration
-   → انسخ الـ firebaseConfig كله وحطه مكان الـ null اللي تحت.
-
-   القيم دي مش أسرار: مفتاح الويب بيبان في المتصفح عادي، والحماية بتيجي من قواعد Firestore. */
-window.FIREBASE_CONFIG = null;
-
-/* مثال للشكل المطلوب (شيل /* و *\/ وحط القيم بتاعتك):
-
+   FIREBASE_SYNC = حفظ تقدّم الطفل على الحساب (Firestore).
+   مقفول دلوقتي عن قصد: التطبيق بيسجّل الدخول بس، والتقدّم بيفضل على الجهاز
+   لحد ما صاحب التطبيق يوافق على تخزين تقدّم الأطفال على الحساب. */
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "barmeg-12345.firebaseapp.com",
-  projectId: "barmeg-12345",
-  storageBucket: "barmeg-12345.firebasestorage.app",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyCWBakT-7AJP8CzzeqFSS5J3R9y6DkKwFE",
+  authDomain: "barmeg-647de.firebaseapp.com",
+  projectId: "barmeg-647de",
+  storageBucket: "barmeg-647de.firebasestorage.app",
+  messagingSenderId: "618298490437",
+  appId: "1:618298490437:web:ad2d306b8bdf05ca86ed2c",
+  measurementId: "G-L1LKN99VFX"
 };
-*/
+
+window.FIREBASE_SYNC = false;

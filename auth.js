@@ -10,6 +10,7 @@
   var Auth = {
     available: false,   // فيه إعدادات Firebase؟
     ready: false,       // الـ SDK اتحمّل
+    sync: false,        // حفظ التقدّم على الحساب (Firestore) مفعّل؟
     user: null,         // { uid, name, photo, email, provider }
     error: '',          // رسالة فشل آخر محاولة
     busy: '',           // 'google' | 'facebook' وقت المحاولة
@@ -102,7 +103,8 @@
     return chain.then(function () {
       root.firebase.initializeApp(cfg);
       Auth._auth = root.firebase.auth();
-      Auth._db = root.firebase.firestore();
+      Auth.sync = root.FIREBASE_SYNC === true;
+      Auth._db = Auth.sync ? root.firebase.firestore() : null;
       try { Auth._auth.languageCode = 'ar'; } catch (e) { }
       Auth.ready = true;
 
@@ -177,7 +179,7 @@
 
   /** قراءة تقدم الطفل من حسابه. بترجع null لو مفيش حاجة محفوظة. */
   Auth.pull = function (uid) {
-    if (!Auth._db || !uid) return Promise.resolve(null);
+    if (!Auth.sync || !Auth._db || !uid) return Promise.resolve(null);
     return Auth._db.collection('users').doc(uid).get().then(function (snap) {
       return snap.exists ? snap.data() : null;
     }).catch(function () { return null; });
@@ -185,7 +187,7 @@
 
   /** حفظ التقدم (بيتجمع كل ثانية عشان ميبقاش نداء لكل خطوة). */
   Auth.save = function (progress) {
-    if (!Auth.user || !Auth._db || !progress) return;
+    if (!Auth.sync || !Auth.user || !Auth._db || !progress) return;
     Auth._pending = progress;
     if (Auth._timer) clearTimeout(Auth._timer);
     Auth._timer = setTimeout(Auth.flush, 1200);
@@ -195,7 +197,7 @@
     if (Auth._timer) { clearTimeout(Auth._timer); Auth._timer = null; }
     var data = Auth._pending;
     var user = Auth.user;
-    if (!data || !user || !Auth._db) return Promise.resolve();
+    if (!Auth.sync || !data || !user || !Auth._db) return Promise.resolve();
     Auth._pending = null;
     var doc = {
       level: data.level | 0,
